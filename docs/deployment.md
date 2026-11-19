@@ -85,9 +85,9 @@ not send an API request. The live provider also has:
 - at most 5 requests per minute and 25 requests per UTC day;
 - a default estimated spend cap of USD 0.25 per process per UTC day
   (`FINWISE_LLM_DAILY_SPEND_CAP_USD`);
-- a preflight reservation based on a conservative UTF-8 prompt-byte bound and
-  the configured token prices; provider-reported token usage is reconciled
-  after a successful response.
+- a preflight reservation based on a conservative UTF-8 prompt-byte bound,
+  protocol-overhead allowance, and the configured token prices;
+  provider-reported token usage is reconciled after a successful response.
 
 When a limit is reached, the AI explanation falls back to the local template;
 all Python-calculated results remain available and unchanged. Failed provider

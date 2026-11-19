@@ -145,7 +145,7 @@ See [docs/requirements.md](docs/requirements.md),
 [docs/evaluation-report.md](docs/evaluation-report.md), and the
 [user-feedback template](docs/user-feedback-template.md),
 [deployment guide](docs/deployment.md), and
-[five-minute demo script](docs/demo-script.md).
+[five-minute demo script](docs/demo_script.md).
 
 ## Important assumptions and limitations
 

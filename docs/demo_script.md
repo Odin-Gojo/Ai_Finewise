@@ -2,7 +2,7 @@
 
 ## Presenters and setup
 
-Use the four-person role labels from the project plan; replace them with team
+Use the four team role labels from the project plan; replace them with team
 members' names before presenting:
 
 - **Presenter A — Product and safety**

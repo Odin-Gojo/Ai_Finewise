@@ -35,6 +35,7 @@ decision-support demonstrations.
 
 ## Verification state
 
-The v1.0.0 release tag is pending until the project is in a Git repository and
-the release commit is created. The Docker engine was unavailable during this
-work, so the image build and live deployment remain unverified.
+The annotated `v1.0.0` tag is created locally on `release/v1`. The workspace
+has no Git remote, so the tag has not been pushed. The Docker engine was
+unavailable during this work, and no hosting account or live URL was provided;
+the image build and live deployment remain unverified.

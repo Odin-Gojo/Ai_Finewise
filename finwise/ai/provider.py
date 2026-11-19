@@ -14,6 +14,7 @@ from anthropic import APIError, Anthropic
 from anthropic.types import TextBlock
 
 MAX_OUTPUT_TOKENS = 1200
+INPUT_TOKEN_OVERHEAD = 128
 TOKENS_PER_MILLION = 1_000_000
 
 
@@ -152,11 +153,12 @@ class BudgetedProvider:
         *,
         timeout_seconds: float,
     ) -> ProviderResponse:
-        input_byte_limit = len(
-            system_prompt.encode("utf-8") + user_prompt.encode("utf-8")
+        input_token_limit = (
+            len(system_prompt.encode("utf-8") + user_prompt.encode("utf-8"))
+            + INPUT_TOKEN_OVERHEAD
         )
         reserved_spend = (
-            input_byte_limit * self._input_price
+            input_token_limit * self._input_price
             + self._max_output_tokens * self._output_price
         ) / TOKENS_PER_MILLION
         self._reserve_request(reserved_spend)
@@ -171,14 +173,21 @@ class BudgetedProvider:
             self._record_failed_request(reserved_spend)
             raise
 
+        valid_usage_types = (
+            type(response.input_tokens) is int and type(response.output_tokens) is int
+        )
         actual_spend = (
-            response.input_tokens * self._input_price
-            + response.output_tokens * self._output_price
-        ) / TOKENS_PER_MILLION
+            (
+                response.input_tokens * self._input_price
+                + response.output_tokens * self._output_price
+            )
+            / TOKENS_PER_MILLION
+            if valid_usage_types
+            else reserved_spend
+        )
         usage_within_bound = (
-            type(response.input_tokens) is int
-            and 0 <= response.input_tokens <= input_byte_limit
-            and type(response.output_tokens) is int
+            valid_usage_types
+            and 0 <= response.input_tokens <= input_token_limit
             and 0 <= response.output_tokens <= self._max_output_tokens
             and isfinite(actual_spend)
         )
