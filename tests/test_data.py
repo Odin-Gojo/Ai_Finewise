@@ -65,6 +65,28 @@ def test_generator_rejects_fewer_than_30_personas() -> None:
         generate_personas(count=29)
 
 
+def test_user_account_creation_and_login() -> None:
+    database = Database("sqlite://")
+    database.create_schema()
+    repository = FinanceRepository(database)
+
+    try:
+        user_id = repository.create_user(
+            "  TestUser  ",
+            "secure-pass",
+            "Test User",
+        )
+        assert repository.authenticate_user("testuser", "secure-pass") == (
+            user_id,
+            "Test User",
+        )
+        assert repository.authenticate_user("testuser", "wrong-pass") is None
+        with pytest.raises(ValueError):
+            repository.create_user("testuser", "another-pass", "Duplicate")
+    finally:
+        database.dispose()
+
+
 def test_profile_history_and_scenario_result_round_trip() -> None:
     database = Database("sqlite://")
     database.create_schema()

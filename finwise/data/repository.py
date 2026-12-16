@@ -1,5 +1,7 @@
 """Persistence operations mapping core types to SQLAlchemy records."""
 
+import hashlib
+import secrets
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -33,6 +35,7 @@ from finwise.data.models import (
     ProfileRecord,
     ScenarioRecord,
     ScenarioRunRecord,
+    UserAccountRecord,
 )
 
 
@@ -62,6 +65,69 @@ class FinanceRepository:
 
     def __init__(self, database: Database) -> None:
         self.database = database
+
+    def create_user(
+        self,
+        username: str,
+        password: str,
+        display_name: str,
+    ) -> int:
+        username = username.strip().lower()
+        display_name = display_name.strip()
+        if len(username) < 3:
+            raise ValueError("Username must be at least 3 characters.")
+        if len(password) < 8:
+            raise ValueError("Password must be at least 8 characters.")
+        if not display_name:
+            raise ValueError("Display name cannot be empty.")
+
+        salt = secrets.token_hex(16)
+        password_hash = hashlib.pbkdf2_hmac(
+            "sha256",
+            password.encode("utf-8"),
+            salt.encode("utf-8"),
+            600_000,
+        ).hex()
+        record = UserAccountRecord(
+            username=username,
+            password_salt=salt,
+            password_hash=password_hash,
+            display_name=display_name,
+        )
+        with self.database.session() as session:
+            if session.scalar(
+                select(UserAccountRecord).where(
+                    UserAccountRecord.username == username
+                )
+            ):
+                raise ValueError("That username is already in use.")
+            session.add(record)
+            session.flush()
+            return record.id
+
+    def authenticate_user(
+        self,
+        username: str,
+        password: str,
+    ) -> tuple[int, str] | None:
+        username = username.strip().lower()
+        with self.database.session() as session:
+            record = session.scalar(
+                select(UserAccountRecord).where(
+                    UserAccountRecord.username == username
+                )
+            )
+            if record is None:
+                return None
+            candidate = hashlib.pbkdf2_hmac(
+                "sha256",
+                password.encode("utf-8"),
+                record.password_salt.encode("utf-8"),
+                600_000,
+            ).hex()
+            if not secrets.compare_digest(candidate, record.password_hash):
+                return None
+            return record.id, record.display_name
 
     def save_profile(
         self,
